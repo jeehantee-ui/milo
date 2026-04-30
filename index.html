@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F8F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Milo">
+<title>Milo — Health Companion</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #F8F7F5;
+  --surface: #FFFFFF;
+  --surface-2: #F2F0EC;
+  --text: #111110;
+  --muted: #888884;
+  --border: rgba(17,17,16,0.10);
+  --eat: #2D6A4F;
+  --drink: #1D4E89;
+  --mood: #B9786B;
+  --sleep: #6F4E7C;
+  --warn: #C0392B;
+  --tag-eat-bg: #EAF2EE;
+  --tag-eat-text: #1B4332;
+  --tag-drink-bg: #E8EFF8;
+  --tag-drink-text: #0F2D52;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+html[data-theme="dark"] {
+  --bg: #0E0E0D;
+  --surface: #1A1A18;
+  --surface-2: #232220;
+  --text: #F2F1ED;
+  --muted: #888884;
+  --border: rgba(242,241,237,0.10);
+  --tag-eat-bg: #1B3027;
+  --tag-eat-text: #B0D6BF;
+  --tag-drink-bg: #15263F;
+  --tag-drink-text: #B5CDE8;
+  --drink: #6FA0D8;
+  --eat: #7FBE9A;
+  --mood: #D9A097;
+  --sleep: #B69EC4;
+}
+
+html, body { background: var(--bg); }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  min-height: 100vh;
+  padding: 1.5rem 1rem 6rem;
+  max-width: 480px;
+  margin: 0 auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s, color 0.2s;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+/* HEADER */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+header p { font-size: 12px; color: var(--muted); font-weight: 300; margin-top: 2px; }
+
+.icon-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text);
+  font-size: 16px;
+}
+.icon-btn:active { transform: scale(0.95); }
+
+/* SECTION LABEL */
+.section-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.6rem;
+  margin-top: 1.5rem;
+}
+.section-label:first-child, .tab-page > .section-label:first-child { margin-top: 0; }
+
+/* CARDS BASE */
+.card-base {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 1.1rem 1.25rem;
+}
+
+/* MEAL CARDS */
+.cards { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.meal-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 0.95rem 1.15rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  transition: background 0.15s, border-color 0.15s;
+}
+.meal-card.checked { background: var(--tag-eat-bg); border-color: transparent; }
+
+.card-left { flex: 1; min-width: 0; }
+.card-name { font-size: 15px; font-weight: 500; margin-bottom: 2px; }
+.card-time { font-size: 12px; color: var(--muted); font-weight: 300; }
+
+.check-btn {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.check-btn.checked { background: var(--eat); border-color: var(--eat); color: #fff; }
+.check-btn:active { transform: scale(0.9); }
+
+.badge {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+.badge-upcoming { background: var(--surface-2); color: var(--muted); }
+.badge-active { background: var(--tag-eat-bg); color: var(--tag-eat-text); }
+.badge-active-drink { background: var(--tag-drink-bg); color: var(--tag-drink-text); }
+.badge-done { background: var(--surface-2); color: var(--muted); }
+
+/* WATER RING */
+.water-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 1.25rem;
+  display: flex;
+  gap: 1.1rem;
+  align-items: center;
+}
+
+.water-ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
+.water-ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+.ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 8; }
+.ring-fg {
+  fill: none; stroke: var(--drink); stroke-width: 8; stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s ease;
+}
+.water-ring-text {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-family: 'DM Mono', monospace;
+}
+.water-ring-text strong { font-size: 22px; font-weight: 500; color: var(--drink); }
+.water-ring-text small { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 1px; }
+
+.water-info { flex: 1; min-width: 0; }
+.water-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.water-title { font-size: 13px; font-weight: 500; }
+.water-countdown {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px; color: var(--muted);
+}
+.water-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+.btn-pill {
+  flex: 1;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px; font-weight: 500;
+  padding: 8px;
+  border-radius: 10px;
+  transition: all 0.15s;
+}
+.btn-pill:active { transform: scale(0.96); }
+.btn-pill.primary { background: var(--drink); color: #fff; border-color: var(--drink); }
+.btn-pill.ghost { background: transparent; }
+.btn-pill.warn { color: var(--warn); }
+
+/* MOOD */
+.mood-card { padding: 1.1rem 1.25rem; }
+.mood-row {
+  display: flex; gap: 6px; justify-content: space-between;
+  margin-top: 0.75rem;
+}
+.mood-btn {
+  flex: 1;
+  background: var(--surface-2);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  padding: 0.6rem 0;
+  font-size: 22px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  transition: all 0.15s;
+}
+.mood-btn small { font-size: 9px; color: var(--muted); font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+.mood-btn.selected { border-color: var(--mood); background: var(--surface); }
+.mood-btn:active { transform: scale(0.95); }
+
+/* DAILY TIP */
+.tip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.tip-card::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: var(--eat);
+}
+.tip-label { font-size: 10px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 6px; }
+.tip-text { font-size: 14px; line-height: 1.55; }
+
+/* STREAK STRIP */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.stat-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem;
+  text-align: center;
+}
+.stat-cell strong {
+  display: block;
+  font-family: 'DM Mono', monospace;
+  font-size: 20px; font-weight: 500;
+}
+.stat-cell small { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* SLEEP / FORMS */
+.row-fields {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.row-fields.three { grid-template-columns: 1fr 1fr 1fr; }
+
+label.field {
+  display: block; background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+}
+label.field span {
+  display: block; font-size: 9px; color: var(--muted);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  margin-bottom: 2px;
+}
+label.field input, label.field select {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 14px;
+  padding: 0;
+}
+label.field input::-webkit-calendar-picker-indicator { filter: invert(0.5); }
+html[data-theme="dark"] label.field input::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+
+.sleep-result {
+  margin-top: 0.4rem;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--sleep);
+}
+
+/* STEPS */
+.steps-card { padding: 1.1rem 1.25rem; }
+.steps-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.steps-num { font-family: 'DM Mono', monospace; font-size: 28px; color: var(--eat); }
+.steps-goal { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+.bar {
+  height: 6px; background: var(--surface-2);
+  border-radius: 4px; overflow: hidden;
+  margin-top: 4px;
+}
+.bar-fill { height: 100%; background: var(--eat); border-radius: 4px; transition: width 0.6s ease; }
+.bar-fill.drink { background: var(--drink); }
+.bar-fill.sleep { background: var(--sleep); }
+
+/* WELLNESS — BREATHING */
+.breath-card {
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+.breath-circle {
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  margin: 0.5rem auto 1rem;
+  background: radial-gradient(circle at 30% 30%, var(--drink), #0F2D52 80%);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase;
+  font-weight: 500;
+  transition: transform 4s ease-in-out, opacity 0.4s;
+  box-shadow: 0 8px 32px rgba(29,78,137,0.18);
+}
+html[data-theme="dark"] .breath-circle { box-shadow: 0 8px 32px rgba(29,78,137,0.4); }
+.breath-circle.idle { transform: scale(0.55); opacity: 0.7; }
+.breath-circle.in    { transform: scale(1); }
+.breath-circle.hold  { transform: scale(1); }
+.breath-circle.out   { transform: scale(0.55); }
+.breath-cycles { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* EYE REST */
+.eye-card {
+  padding: 1.1rem 1.25rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+}
+.eye-info { flex: 1; min-width: 0; }
+.eye-info strong { font-size: 14px; font-weight: 500; display: block; margin-bottom: 2px; }
+.eye-info small { font-size: 11px; color: var(--muted); display: block; line-height: 1.4; }
+.eye-timer {
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  color: var(--eat);
+}
+
+/* STATS — WEEKLY BARS */
+.weekly {
+  display: flex; gap: 6px; align-items: flex-end;
+  height: 140px;
+  padding: 0.5rem 0 0.25rem;
+}
+.weekly-bar {
+  flex: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.weekly-bar-fill {
+  width: 100%;
+  background: var(--drink);
+  border-radius: 6px 6px 2px 2px;
+  min-height: 3px;
+  transition: height 0.4s ease;
+}
+.weekly-bar-fill.eat { background: var(--eat); }
+.weekly-bar-day { font-size: 10px; color: var(--muted); }
+.weekly-bar-val { font-size: 10px; color: var(--text); font-family: 'DM Mono', monospace; }
+
+/* SETTINGS */
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.setting-row:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+.setting-row:last-child { border-radius: 0 0 var(--radius) var(--radius); border-bottom: none; }
+.setting-row.solo { border-radius: var(--radius); border-bottom: none; }
+.setting-row > .l { font-size: 13px; }
+.setting-row > .l small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 300; }
+.setting-row select, .setting-row input[type="number"], .setting-row input[type="time"] {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+}
+.setting-row input[type="number"] { width: 70px; text-align: right; }
+
+.settings-group { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.settings-group .setting-row { background: var(--surface); border-radius: 0; border-bottom: 1px solid var(--border); }
+.settings-group .setting-row:last-child { border-bottom: none; }
+
+/* SWITCH */
+.switch {
+  position: relative; width: 40px; height: 22px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: ''; position: absolute;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px; left: 2px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
+}
+.switch.on { background: var(--eat); border-color: var(--eat); }
+.switch.on::after { transform: translateX(18px); }
+
+/* NOTIF STATUS BAR */
+.notif-status {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; color: var(--muted);
+  margin-bottom: 1.25rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.notif-dot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; flex-shrink: 0; }
+.notif-dot.granted { background: var(--eat); }
+.notif-dot.denied { background: var(--warn); }
+.notif-status > span { flex: 1; }
+.enable-btn {
+  background: var(--text); color: var(--bg);
+  border: none;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px; font-weight: 500;
+}
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 5.5rem;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 0.85rem 1.2rem;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: calc(100% - 2rem);
+  width: 360px;
+  z-index: 9999;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast strong { display: block; font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+
+/* TAB NAV */
+.tab-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
+  z-index: 100;
+  backdrop-filter: blur(20px);
+}
+.tab-nav-inner {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  width: 100%;
+  gap: 4px;
+}
+.tab-btn {
+  flex: 1;
+  background: none; border: none;
+  padding: 0.5rem 0.25rem;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  color: var(--muted);
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 0.04em;
+  border-radius: 10px;
+  transition: color 0.15s, background 0.15s;
+}
+.tab-btn .tab-icon { font-size: 18px; line-height: 1; }
+.tab-btn.active { color: var(--text); background: var(--surface-2); }
+
+/* PAGES */
+.tab-page { display: none; animation: fadeIn 0.25s ease; }
+.tab-page.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* GUIDE / INSTALL */
+.install-banner {
+  background: linear-gradient(135deg, var(--drink), #0F2D52);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 0.75rem;
+}
+.install-banner > div { flex: 1; min-width: 0; }
+.install-banner strong { font-size: 13px; font-weight: 500; display: block; }
+.install-banner small { font-size: 11px; opacity: 0.85; display: block; margin-top: 2px; }
+.install-banner button {
+  background: #fff; color: var(--drink);
+  border: none; padding: 7px 14px;
+  border-radius: 8px; font-size: 12px; font-weight: 500;
+  flex-shrink: 0;
+}
+.install-banner .x {
+  background: transparent; color: #fff; opacity: 0.7;
+  padding: 4px 8px; font-size: 16px;
+}
+
+footer {
+  margin-top: 2rem;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 300;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+footer a { color: var(--muted); }
+
+/* HEADER STAT INLINE */
+.greet-stats {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+.greet-stats span { color: var(--text); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="greeting">Hi 👋</h1>
+    <p id="dateLine">today</p>
+    <p class="greet-stats">streak <span id="streakInline">0</span>d · water <span id="waterPctInline">0</span>%</p>
+  </div>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">☾</button>
+</header>
+
+<div class="notif-status">
+  <div class="notif-dot" id="notifDot"></div>
+  <span id="notifLabel">checking…</span>
+  <button class="enable-btn" id="enableBtn" style="display:none" onclick="requestNotif()">Enable</button>
+</div>
+
+<div class="install-banner" id="installBanner" style="display:none">
+  <div>
+    <strong>Add Milo to home screen</strong>
+    <small id="installBannerText">Works like a widget. Tap install.</small>
+  </div>
+  <button id="installBtn">Install</button>
+  <button class="x" onclick="dismissInstall()">×</button>
+</div>
+
+<!-- =================== HOME =================== -->
+<section class="tab-page active" id="page-home">
+  <p class="section-label">today's water</p>
+  <div class="water-card">
+    <div class="water-ring">
+      <svg viewBox="0 0 100 100">
+        <circle class="ring-bg" cx="50" cy="50" r="42"></circle>
+        <circle class="ring-fg" id="waterRing" cx="50" cy="50" r="42"
+          stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+      </svg>
+      <div class="water-ring-text">
+        <strong><span id="waterCount">0</span>/<span id="waterGoal">8</span></strong>
+        <small>glasses</small>
+      </div>
+    </div>
+    <div class="water-info">
+      <div class="water-row">
+        <span class="water-title">hydration</span>
+        <span class="water-countdown" id="waterCountdown">01:00:00</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5">
+        Next ping in countdown. Tap +1 each glass you finish.
+      </div>
+      <div class="water-actions">
+        <button class="btn-pill primary" onclick="addWater(1)">+ 1 glass</button>
+        <button class="btn-pill ghost" onclick="addWater(-1)">−</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-label">meals today</p>
+  <div class="cards" id="mealCards"></div>
+
+  <p class="section-label">how do you feel?</p>
+  <div class="card-base mood-card">
+    <div style="font-size:13px;color:var(--muted);font-weight:300">
+      A quick check-in helps you spot patterns over the week.
+    </div>
+    <div class="mood-row" id="moodRow"></div>
+  </div>
+
+  <p class="section-label">today's tip</p>
+  <div class="tip-card">
+    <div class="tip-label">health · daily</div>
+    <p class="tip-text" id="tipText">Loading…</p>
+  </div>
+</section>
+
+<!-- =================== TRACK =================== -->
+<section class="tab-page" id="page-track">
+  <p class="section-label">sleep last night</p>
+  <div class="card-base">
+    <div class="row-fields">
+      <label class="field"><span>bed time</span><input type="time" id="sleepBed"></label>
+      <label class="field"><span>woke up</span><input type="time" id="sleepWake"></label>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:4px">
+      <button class="btn-pill primary" onclick="saveSleep()" style="background:var(--sleep);border-color:var(--sleep)">Save</button>
+      <button class="btn-pill ghost" onclick="clearSleep()">Clear</button>
+    </div>
+    <div class="sleep-result" id="sleepResult"></div>
+  </div>
+
+  <p class="section-label">activity / steps</p>
+  <div class="card-base steps-card">
+    <div class="steps-top">
+      <div class="steps-num"><span id="stepsCount">0</span></div>
+      <div class="steps-goal">goal <span id="stepsGoal">6000</span></div>
+    </div>
+    <div class="bar"><div class="bar-fill" id="stepsBar" style="width:0%"></div></div>
+    <div style="display:flex;gap:6px;margin-top:0.7rem">
+      <button class="btn-pill" onclick="addSteps(500)">+500</button>
+      <button class="btn-pill" onclick="addSteps(1000)">+1k</button>
+      <button class="btn-pill" onclick="addSteps(2000)">+2k</button>
+      <button class="btn-pill ghost" onclick="addSteps(-500)">−</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-top:0.6rem;line-height:1.5">
+      Tap when you finish a walk. Or set the goal in Settings.
+    </div>
+  </div>
+
+  <p class="section-label">today at a glance</p>
+  <div class="stat-strip">
+    <div class="stat-cell">
+      <strong id="todayWater">0</strong>
+      <small>glasses</small>
+    </div>
+    <div class="stat-cell">
+      <strong id="todayMeals">0/3</strong>
+      <small>meals</small>
+    </div>
+    <div class="stat-cell">
+      <strong id="todaySleep">—</strong>
+      <small>sleep</small>
+    </div>
+  </div>
+</section>
+
+<!-- =================== WELLNESS =================== -->
+<section class="tab-page" id="page-wellness">
+  <p class="section-label">breathing · 4-7-8</p>
+  <div class="card-base breath-card">
+    <div class="breath-circle idle" id="breathCircle">Tap start</div>
+    <div class="breath-cycles" id="breathCycles">3 cycles · ~1 minute</div>
+    <div style="display:flex;gap:6px;margin-top:1rem">
+      <button class="btn-pill primary" id="breathStart" onclick="toggleBreath()" style="background:var(--drink);border-color:var(--drink)">Start</button>
+      <button class="btn-pill ghost" onclick="resetBreath()">Reset</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:0.85rem;line-height:1.5">
+      Inhale 4s · hold 7s · exhale 8s. Calms the nervous system.
+    </p>
+  </div>
+
+  <p class="section-label">eye rest · 20-20-20</p>
+  <div class="card-base eye-card">
+    <div class="eye-info">
+      <strong>20-20-20 reminder</strong>
+      <small>Every 20 min, look 20 ft away for 20 sec.</small>
+    </div>
+    <div class="eye-timer" id="eyeTimer">off</div>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:0.6rem">
+    <button class="btn-pill primary" id="eyeBtn" onclick="toggleEye()" style="background:var(--eat);border-color:var(--eat)">Start</button>
+  </div>
+
+  <p class="section-label">stretch break</p>
+  <div class="card-base">
+    <div style="font-size:13px;line-height:1.6" id="stretchText">Loading…</div>
+    <div style="display:flex;gap:6px;margin-top:0.85rem">
+      <button class="btn-pill" onclick="nextStretch()">New stretch ↻</button>
+    </div>
+  </div>
+
+  <p class="section-label">posture check</p>
+  <div class="card-base" style="font-size:13px;line-height:1.6;color:var(--muted)">
+    <strong style="color:var(--text);font-weight:500;display:block;margin-bottom:6px">Quick reset (10 sec)</strong>
+    Drop shoulders. Tuck chin slightly. Imagine a string pulling crown of your head up. Inhale, exhale slow.
+  </div>
+</section>
+
+<!-- =================== STATS =================== -->
+<section class="tab-page" id="page-stats">
+  <p class="section-label">streaks</p>
+  <div class="stat-strip">
+    <div class="stat-cell">
+      <strong id="streakWater">0</strong>
+      <small>water d</small>
+    </div>
+    <div class="stat-cell">
+      <strong id="streakMeals">0</strong>
+      <small>meals d</small>
+    </div>
+    <div class="stat-cell">
+      <strong id="streakAny">0</strong>
+      <small>active d</small>
+    </div>
+  </div>
+
+  <p class="section-label">water — last 7 days</p>
+  <div class="card-base">
+    <div class="weekly" id="weeklyWater"></div>
+  </div>
+
+  <p class="section-label">meals — last 7 days</p>
+  <div class="card-base">
+    <div class="weekly" id="weeklyMeals"></div>
+  </div>
+
+  <p class="section-label">mood log — last 7</p>
+  <div class="card-base" id="moodLog" style="font-size:18px;display:flex;justify-content:space-between;letter-spacing:2px"></div>
+</section>
+
+<!-- =================== SETTINGS =================== -->
+<section class="tab-page" id="page-settings">
+  <p class="section-label">appearance</p>
+  <div class="settings-group">
+    <div class="setting-row">
+      <div class="l">Dark mode<small>follows system unless changed</small></div>
+      <div class="switch" id="darkSwitch" onclick="toggleTheme()"></div>
+    </div>
+  </div>
+
+  <p class="section-label">water</p>
+  <div class="settings-group">
+    <div class="setting-row">
+      <div class="l">Daily goal<small>glasses per day</small></div>
+      <input type="number" id="setWaterGoal" min="1" max="20" step="1">
+    </div>
+    <div class="setting-row">
+      <div class="l">Reminder interval<small>minutes between pings</small></div>
+      <input type="number" id="setWaterInterval" min="15" max="240" step="5">
+    </div>
+  </div>
+
+  <p class="section-label">meal times</p>
+  <div class="settings-group" id="mealSettings"></div>
+
+  <p class="section-label">activity</p>
+  <div class="settings-group">
+    <div class="setting-row">
+      <div class="l">Steps daily goal<small>tap to update</small></div>
+      <input type="number" id="setStepsGoal" min="1000" max="30000" step="500">
+    </div>
+  </div>
+
+  <p class="section-label">notifications</p>
+  <div class="settings-group">
+    <div class="setting-row">
+      <div class="l">Eye-rest auto-start<small>begin 20-20-20 on launch</small></div>
+      <div class="switch" id="eyeAutoSwitch" onclick="toggleEyeAuto()"></div>
+    </div>
+    <div class="setting-row">
+      <div class="l">Send a test notification<small>checks browser permission</small></div>
+      <button class="btn-pill" style="flex:0 0 auto;padding:6px 12px" onclick="testNotif()">Test</button>
+    </div>
+  </div>
+
+  <p class="section-label">data</p>
+  <div class="settings-group">
+    <div class="setting-row">
+      <div class="l">Export data<small>JSON of everything you've logged</small></div>
+      <button class="btn-pill" style="flex:0 0 auto;padding:6px 12px" onclick="exportData()">Export</button>
+    </div>
+    <div class="setting-row">
+      <div class="l">Reset today<small>clear today's logs only</small></div>
+      <button class="btn-pill warn" style="flex:0 0 auto;padding:6px 12px" onclick="resetToday()">Reset</button>
+    </div>
+    <div class="setting-row">
+      <div class="l">Erase all data<small>wipes every day's history</small></div>
+      <button class="btn-pill warn" style="flex:0 0 auto;padding:6px 12px" onclick="eraseAll()">Erase</button>
+    </div>
+  </div>
+
+  <footer style="margin-top:2rem">Milo · v2 · stored locally on your device</footer>
+</section>
+
+<!-- TAB NAV -->
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="home"><span class="tab-icon">⌂</span>Home</button>
+    <button class="tab-btn" data-tab="track"><span class="tab-icon">▦</span>Track</button>
+    <button class="tab-btn" data-tab="wellness"><span class="tab-icon">✦</span>Wellness</button>
+    <button class="tab-btn" data-tab="stats"><span class="tab-icon">▤</span>Stats</button>
+    <button class="tab-btn" data-tab="settings"><span class="tab-icon">⚙</span>Settings</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   MILO — Health Companion (offline-first PWA)
+   All data persists in localStorage on the user's device.
+========================================================= */
+
+const STORE_KEY = 'milo:v2';
+
+const DEFAULT_SETTINGS = {
+  theme: 'auto',           // 'auto' | 'light' | 'dark'
+  waterGoal: 8,            // glasses
+  waterIntervalMin: 60,    // minutes
+  stepsGoal: 6000,
+  eyeAuto: false,
+  meals: [
+    { id: 'breakfast', name: 'Breakfast', startH: 7,  startM: 0, endH: 9,  endM: 0 },
+    { id: 'lunch',     name: 'Lunch',     startH: 12, startM: 0, endH: 13, endM: 0 },
+    { id: 'dinner',    name: 'Dinner',    startH: 17, startM: 0, endH: 20, endM: 0 }
+  ],
+  installDismissed: false
+};
+
+const HEALTH_TIPS = [
+  "A glass of water before each meal can help digestion and curb overeating.",
+  "Aim for 7–9 hours of sleep — your immune system needs that downtime.",
+  "Walk for 10 minutes after a meal. It blunts blood-sugar spikes.",
+  "Sunlight in the first hour after waking sets your circadian rhythm.",
+  "Stand and stretch every 30 minutes if you sit a lot.",
+  "Slow chewing (20+ times per bite) can reduce bloating and overeating.",
+  "If you're tired but well-fed, you're often dehydrated, not hungry.",
+  "Box breathing (4-4-4-4) before bed can lower resting heart rate.",
+  "Protein at breakfast keeps you fuller and steadier through the morning.",
+  "Phone out of bed = better sleep latency. The brain links bed → sleep.",
+  "Caffeine has a 5–6 hour half-life. After 2 PM is risky for sleep.",
+  "Cold water on your face activates the dive reflex and calms nerves.",
+  "Stretch your hip flexors daily if you sit — they shorten over time.",
+  "Smile — it actually raises your mood by feedback, not just because.",
+  "Magnesium-rich foods (nuts, leafy greens) support sleep quality."
+];
+
+const STRETCHES = [
+  { name: "Neck rolls", text: "Slow circles, 5 each direction. Don't force the back of the roll." },
+  { name: "Shoulder rolls", text: "10 backwards, 10 forwards. Big lazy circles." },
+  { name: "Doorway chest stretch", text: "Forearm on doorframe, step through. 30s each side." },
+  { name: "Forward fold", text: "Hinge at hips, let arms hang. Bend knees if needed. 30s." },
+  { name: "Hip flexor stretch", text: "Half-kneel, push hips forward. 30s each side." },
+  { name: "Standing side bend", text: "Reach overhead, lean to one side. 20s each side." },
+  { name: "Wrist circles", text: "10 each way. Fingers, then wrists. Helps if you type a lot." },
+  { name: "Calf stretch", text: "Hands on wall, one leg back, heel down. 30s each side." },
+  { name: "Cat-cow", text: "On hands/knees, alternate arching and rounding. 8 reps." },
+  { name: "Figure-4 stretch", text: "Lie back, ankle on opposite knee, pull thigh in. 30s each." }
+];
+
+const MOODS = [
+  { e: '😄', k: 'great', label: 'great' },
+  { e: '🙂', k: 'good',  label: 'good'  },
+  { e: '😐', k: 'meh',   label: 'meh'   },
+  { e: '😕', k: 'low',   label: 'low'   },
+  { e: '😣', k: 'rough', label: 'rough' }
+];
+
+/* ================ STATE ================ */
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+      days: parsed.days || {},                 // keyed by YYYY-MM-DD
+      mealNotified: parsed.mealNotified || {}, // by mealId → date
+      waterNotifyMs: parsed.waterNotifyMs || 0
+    };
+  } catch (e) {
+    return { settings: { ...DEFAULT_SETTINGS }, days: {}, mealNotified: {}, waterNotifyMs: 0 };
+  }
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+let state = load();
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function ensureToday() {
+  const k = todayKey();
+  if (!state.days[k]) {
+    state.days[k] = { water: 0, meals: {}, mood: null, sleep: null, steps: 0 };
+  }
+  return state.days[k];
+}
+function pad(n) { return String(Math.floor(n)).padStart(2, '0'); }
+
+/* ================ THEME ================ */
+
+function applyTheme() {
+  const t = state.settings.theme;
+  const root = document.documentElement;
+  let resolved = t;
+  if (t === 'auto') {
+    resolved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  root.setAttribute('data-theme', resolved);
+  document.getElementById('themeBtn').textContent = resolved === 'dark' ? '☀' : '☾';
+  const sw = document.getElementById('darkSwitch');
+  if (sw) sw.classList.toggle('on', resolved === 'dark');
+}
+function toggleTheme() {
+  const root = document.documentElement;
+  const current = root.getAttribute('data-theme');
+  state.settings.theme = current === 'dark' ? 'light' : 'dark';
+  save(); applyTheme();
+}
+document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (state.settings.theme === 'auto') applyTheme();
+});
+
+/* ================ TABS ================ */
+
+function setTab(name) {
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  const btn = document.querySelector('.tab-btn[data-tab="' + name + '"]');
+  if (page) page.classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'stats') renderStats();
+  if (name === 'wellness') refreshStretch();
+  if (name === 'settings') renderSettings();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+/* ================ MEALS ================ */
+
+function renderMeals() {
+  const container = document.getElementById('mealCards');
+  const day = ensureToday();
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+
+  container.innerHTML = state.settings.meals.map(meal => {
+    const startMin = meal.startH * 60 + meal.startM;
+    const endMin   = meal.endH * 60 + meal.endM;
+    const checked = !!day.meals[meal.id];
+    let badge, badgeCls;
+    if (checked)              { badge = 'Eaten'; badgeCls = 'badge-active'; }
+    else if (nowMin < startMin) { badge = 'Upcoming'; badgeCls = 'badge-upcoming'; }
+    else if (nowMin >= startMin && nowMin < endMin) { badge = 'Now'; badgeCls = 'badge-active'; }
+    else                      { badge = 'Missed'; badgeCls = 'badge-done'; }
+
+    return `
+      <div class="meal-card${checked ? ' checked' : ''}">
+        <button class="check-btn${checked ? ' checked' : ''}" onclick="toggleMeal('${meal.id}')" aria-label="Mark ${meal.name}">${checked ? '✓' : ''}</button>
+        <div class="card-left">
+          <p class="card-name">${meal.name}</p>
+          <p class="card-time">${formatRange(meal)}</p>
+        </div>
+        <span class="badge ${badgeCls}">${badge}</span>
+      </div>
+    `;
+  }).join('');
+}
+function formatRange(m) {
+  return `${formatHM(m.startH, m.startM)} – ${formatHM(m.endH, m.endM)}`;
+}
+function formatHM(h, m) {
+  const suf = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return h12 + (m ? ':' + pad(m) : '') + ' ' + suf;
+}
+function toggleMeal(id) {
+  const day = ensureToday();
+  day.meals[id] = !day.meals[id];
+  save();
+  renderMeals();
+  updateGreetingStats();
+  if (day.meals[id]) showToast(`<strong>Logged!</strong>${state.settings.meals.find(m=>m.id===id).name} marked as eaten.`);
+}
+
+/* ================ WATER ================ */
+
+let waterCountdownSec = 0;
+
+function renderWater() {
+  const day = ensureToday();
+  const goal = state.settings.waterGoal;
+  document.getElementById('waterCount').textContent = day.water;
+  document.getElementById('waterGoal').textContent = goal;
+  const pct = Math.min(1, day.water / goal);
+  const C = 2 * Math.PI * 42;
+  document.getElementById('waterRing').setAttribute('stroke-dashoffset', C * (1 - pct));
+  document.getElementById('todayWater').textContent = day.water;
+}
+function addWater(n) {
+  const day = ensureToday();
+  day.water = Math.max(0, day.water + n);
+  save();
+  renderWater();
+  updateGreetingStats();
+  if (n > 0) {
+    const goal = state.settings.waterGoal;
+    if (day.water === goal) {
+      showToast('<strong>Goal hit! 💧</strong>You drank your daily target. Nice.');
+    } else {
+      showToast(`<strong>+${n} glass</strong>${day.water}/${goal} for today.`);
+    }
+  }
+}
+
+function updateWaterCountdown() {
+  waterCountdownSec--;
+  if (waterCountdownSec <= 0) {
+    waterCountdownSec = state.settings.waterIntervalMin * 60;
+    pingWater();
+  }
+  document.getElementById('waterCountdown').textContent = formatCountdown(waterCountdownSec);
+}
+function formatCountdown(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600)/60), sec = s % 60;
+  return `${pad(h)}:${pad(m)}:${pad(sec)}`;
+}
+function pingWater() {
+  const day = ensureToday();
+  if (day.water >= state.settings.waterGoal) return;
+  sendNotification('Drink some water 💧', 'A glass now keeps you on track.');
+  showToast('<strong>Water check 💧</strong>Time for a glass.');
+}
+
+/* ================ MOOD ================ */
+
+function renderMood() {
+  const row = document.getElementById('moodRow');
+  const day = ensureToday();
+  row.innerHTML = MOODS.map(m =>
+    `<button class="mood-btn${day.mood === m.k ? ' selected' : ''}" onclick="setMood('${m.k}')" aria-label="${m.label}">
+       ${m.e}<small>${m.label}</small>
+     </button>`
+  ).join('');
+}
+function setMood(k) {
+  const day = ensureToday();
+  day.mood = day.mood === k ? null : k;
+  save();
+  renderMood();
+}
+
+/* ================ TIPS / STRETCHES ================ */
+
+function dayOfYear() {
+  const d = new Date();
+  const start = new Date(d.getFullYear(), 0, 0);
+  return Math.floor((d - start) / 86400000);
+}
+function renderTip() {
+  const idx = dayOfYear() % HEALTH_TIPS.length;
+  document.getElementById('tipText').textContent = HEALTH_TIPS[idx];
+}
+
+let stretchIdx = Math.floor(Math.random() * STRETCHES.length);
+function refreshStretch() {
+  const s = STRETCHES[stretchIdx % STRETCHES.length];
+  document.getElementById('stretchText').innerHTML =
+    `<strong style="font-weight:500">${s.name}.</strong> <span style="color:var(--muted);font-weight:300">${s.text}</span>`;
+}
+function nextStretch() {
+  stretchIdx = (stretchIdx + 1) % STRETCHES.length;
+  refreshStretch();
+}
+
+/* ================ SLEEP ================ */
+
+function renderSleep() {
+  const day = ensureToday();
+  if (day.sleep && day.sleep.bed && day.sleep.wake) {
+    document.getElementById('sleepBed').value = day.sleep.bed;
+    document.getElementById('sleepWake').value = day.sleep.wake;
+    const dur = sleepDurationHours(day.sleep.bed, day.sleep.wake);
+    document.getElementById('sleepResult').textContent = dur ? `~ ${dur.toFixed(1)} hours of sleep` : '';
+    document.getElementById('todaySleep').textContent = dur ? dur.toFixed(1) + 'h' : '—';
+  } else {
+    document.getElementById('sleepBed').value = '';
+    document.getElementById('sleepWake').value = '';
+    document.getElementById('sleepResult').textContent = '';
+    document.getElementById('todaySleep').textContent = '—';
+  }
+}
+function sleepDurationHours(bed, wake) {
+  if (!bed || !wake) return null;
+  const [bh, bm] = bed.split(':').map(Number);
+  const [wh, wm] = wake.split(':').map(Number);
+  let bMin = bh * 60 + bm;
+  let wMin = wh * 60 + wm;
+  if (wMin <= bMin) wMin += 24 * 60;
+  return (wMin - bMin) / 60;
+}
+function saveSleep() {
+  const bed = document.getElementById('sleepBed').value;
+  const wake = document.getElementById('sleepWake').value;
+  if (!bed || !wake) { showToast('<strong>Missing</strong>Set both bed time and wake time.'); return; }
+  const day = ensureToday();
+  day.sleep = { bed, wake };
+  save();
+  renderSleep();
+  showToast('<strong>Sleep logged 😴</strong>');
+}
+function clearSleep() {
+  const day = ensureToday();
+  day.sleep = null;
+  save();
+  renderSleep();
+}
+
+/* ================ STEPS ================ */
+
+function renderSteps() {
+  const day = ensureToday();
+  document.getElementById('stepsCount').textContent = day.steps.toLocaleString();
+  document.getElementById('stepsGoal').textContent = state.settings.stepsGoal.toLocaleString();
+  const pct = Math.min(100, (day.steps / state.settings.stepsGoal) * 100);
+  document.getElementById('stepsBar').style.width = pct + '%';
+}
+function addSteps(n) {
+  const day = ensureToday();
+  day.steps = Math.max(0, day.steps + n);
+  save();
+  renderSteps();
+  if (n > 0) showToast(`<strong>+${n.toLocaleString()} steps</strong>${day.steps.toLocaleString()} today.`);
+}
+
+/* ================ BREATHING (4-7-8) ================ */
+
+let breathTimer = null;
+let breathStep = 0;
+let breathCycle = 0;
+const BREATH_CYCLES = 3;
+const BREATH_PHASES = [
+  { cls: 'in',   sec: 4, label: 'Breathe in' },
+  { cls: 'hold', sec: 7, label: 'Hold' },
+  { cls: 'out',  sec: 8, label: 'Breathe out' }
+];
+
+function toggleBreath() {
+  const btn = document.getElementById('breathStart');
+  if (breathTimer) {
+    resetBreath();
+  } else {
+    btn.textContent = 'Stop';
+    breathStep = 0; breathCycle = 0;
+    runBreath();
+  }
+}
+function runBreath() {
+  if (breathCycle >= BREATH_CYCLES) {
+    resetBreath();
+    showToast('<strong>Done ✦</strong>Three full cycles. Notice how you feel.');
+    return;
+  }
+  const phase = BREATH_PHASES[breathStep];
+  const circle = document.getElementById('breathCircle');
+  circle.classList.remove('idle','in','hold','out');
+  circle.classList.add(phase.cls);
+  circle.textContent = phase.label;
+  // adjust transition speed to phase duration so the circle smoothly scales
+  circle.style.transition = `transform ${phase.sec}s ease-in-out`;
+  document.getElementById('breathCycles').textContent = `cycle ${breathCycle+1} / ${BREATH_CYCLES} · ${phase.label.toLowerCase()} ${phase.sec}s`;
+  breathTimer = setTimeout(() => {
+    breathStep++;
+    if (breathStep >= BREATH_PHASES.length) { breathStep = 0; breathCycle++; }
+    runBreath();
+  }, phase.sec * 1000);
+}
+function resetBreath() {
+  if (breathTimer) clearTimeout(breathTimer);
+  breathTimer = null;
+  breathStep = 0; breathCycle = 0;
+  const circle = document.getElementById('breathCircle');
+  circle.classList.remove('in','hold','out');
+  circle.classList.add('idle');
+  circle.style.transition = 'transform 0.6s ease';
+  circle.textContent = 'Tap start';
+  document.getElementById('breathCycles').textContent = `${BREATH_CYCLES} cycles · ~1 minute`;
+  document.getElementById('breathStart').textContent = 'Start';
+}
+
+/* ================ EYE 20-20-20 ================ */
+
+let eyeTimer = null;
+let eyeRemaining = 20 * 60;
+let eyeRunning = false;
+let eyeBreakActive = false;
+let eyeBreakRemaining = 0;
+
+function toggleEye() {
+  if (eyeRunning) stopEye();
+  else startEye();
+}
+function startEye() {
+  eyeRunning = true;
+  eyeRemaining = 20 * 60;
+  eyeBreakActive = false;
+  document.getElementById('eyeBtn').textContent = 'Stop';
+  tickEye();
+  eyeTimer = setInterval(tickEye, 1000);
+}
+function stopEye() {
+  eyeRunning = false;
+  clearInterval(eyeTimer);
+  eyeTimer = null;
+  document.getElementById('eyeBtn').textContent = 'Start';
+  document.getElementById('eyeTimer').textContent = 'off';
+}
+function tickEye() {
+  if (!eyeBreakActive) {
+    eyeRemaining--;
+    if (eyeRemaining <= 0) {
+      eyeBreakActive = true;
+      eyeBreakRemaining = 20;
+      sendNotification('Eye break 👀', 'Look 20 ft away for 20 seconds.');
+      showToast('<strong>Eye break 👀</strong>Look at something far for 20 seconds.');
+    }
+    document.getElementById('eyeTimer').textContent = formatMS(eyeRemaining);
+  } else {
+    eyeBreakRemaining--;
+    document.getElementById('eyeTimer').textContent = 'BREAK ' + eyeBreakRemaining;
+    if (eyeBreakRemaining <= 0) {
+      eyeBreakActive = false;
+      eyeRemaining = 20 * 60;
+      showToast('<strong>Back to it 👁</strong>Next break in 20 minutes.');
+    }
+  }
+}
+function formatMS(s) {
+  const m = Math.floor(s/60), sec = s%60;
+  return `${pad(m)}:${pad(sec)}`;
+}
+function toggleEyeAuto() {
+  state.settings.eyeAuto = !state.settings.eyeAuto;
+  save();
+  document.getElementById('eyeAutoSwitch').classList.toggle('on', state.settings.eyeAuto);
+}
+
+/* ================ STATS ================ */
+
+function recentDays(n) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const wd = ['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()];
+    out.push({ key: k, day: wd, data: state.days[k] || null });
+  }
+  return out;
+}
+
+function renderStats() {
+  const days = recentDays(7);
+
+  // water bars
+  const wMax = Math.max(state.settings.waterGoal, ...days.map(d => d.data?.water || 0));
+  document.getElementById('weeklyWater').innerHTML = days.map(d => {
+    const v = d.data?.water || 0;
+    const h = wMax ? (v / wMax) * 100 : 0;
+    return `<div class="weekly-bar">
+      <div class="weekly-bar-val">${v}</div>
+      <div class="weekly-bar-fill" style="height:${h}%"></div>
+      <div class="weekly-bar-day">${d.day}</div>
+    </div>`;
+  }).join('');
+
+  // meals bars
+  document.getElementById('weeklyMeals').innerHTML = days.map(d => {
+    const meals = d.data?.meals || {};
+    const v = Object.values(meals).filter(Boolean).length;
+    const h = (v / 3) * 100;
+    return `<div class="weekly-bar">
+      <div class="weekly-bar-val">${v}/3</div>
+      <div class="weekly-bar-fill eat" style="height:${h}%"></div>
+      <div class="weekly-bar-day">${d.day}</div>
+    </div>`;
+  }).join('');
+
+  // mood log
+  document.getElementById('moodLog').innerHTML = days.map(d => {
+    const m = d.data?.mood;
+    const e = MOODS.find(x => x.k === m)?.e || '·';
+    return `<span title="${d.day}">${e}</span>`;
+  }).join('');
+
+  // streaks
+  document.getElementById('streakWater').textContent = streakOf(d => (d?.water || 0) >= state.settings.waterGoal);
+  document.getElementById('streakMeals').textContent = streakOf(d => Object.values(d?.meals || {}).filter(Boolean).length === 3);
+  document.getElementById('streakAny').textContent = streakOf(d => d && (d.water > 0 || Object.values(d.meals||{}).some(Boolean) || d.mood || d.sleep || d.steps > 0));
+}
+
+function streakOf(predicate) {
+  let s = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const data = state.days[k];
+    if (predicate(data)) s++;
+    else if (i === 0) continue; // today might not be done yet — don't break the streak yet
+    else break;
+  }
+  return s;
+}
+
+function updateGreetingStats() {
+  const day = ensureToday();
+  document.getElementById('streakInline').textContent = streakOf(d => d && (d.water > 0 || Object.values(d.meals||{}).some(Boolean)));
+  const pct = Math.round((day.water / state.settings.waterGoal) * 100);
+  document.getElementById('waterPctInline').textContent = pct;
+  const mealsCount = Object.values(day.meals).filter(Boolean).length;
+  document.getElementById('todayMeals').textContent = `${mealsCount}/3`;
+}
+
+/* ================ SETTINGS ================ */
+
+function renderSettings() {
+  document.getElementById('setWaterGoal').value = state.settings.waterGoal;
+  document.getElementById('setWaterInterval').value = state.settings.waterIntervalMin;
+  document.getElementById('setStepsGoal').value = state.settings.stepsGoal;
+  document.getElementById('eyeAutoSwitch').classList.toggle('on', state.settings.eyeAuto);
+
+  const sw = document.getElementById('darkSwitch');
+  sw.classList.toggle('on', document.documentElement.getAttribute('data-theme') === 'dark');
+
+  // meal times rows
+  const mealBox = document.getElementById('mealSettings');
+  mealBox.innerHTML = state.settings.meals.map(m => `
+    <div class="setting-row">
+      <div class="l">${m.name}<small>start time fires the reminder</small></div>
+      <input type="time" data-meal="${m.id}" value="${pad(m.startH)}:${pad(m.startM)}">
+    </div>
+  `).join('');
+
+  // listeners
+  document.getElementById('setWaterGoal').oninput = e => {
+    const v = Math.max(1, Math.min(20, parseInt(e.target.value) || 8));
+    state.settings.waterGoal = v;
+    save(); renderWater(); updateGreetingStats();
+  };
+  document.getElementById('setWaterInterval').oninput = e => {
+    const v = Math.max(15, Math.min(240, parseInt(e.target.value) || 60));
+    state.settings.waterIntervalMin = v;
+    save();
+    waterCountdownSec = v * 60;
+  };
+  document.getElementById('setStepsGoal').oninput = e => {
+    const v = Math.max(1000, Math.min(30000, parseInt(e.target.value) || 6000));
+    state.settings.stepsGoal = v;
+    save(); renderSteps();
+  };
+  mealBox.querySelectorAll('input[type="time"]').forEach(inp => {
+    inp.onchange = () => {
+      const id = inp.dataset.meal;
+      const [h, m] = inp.value.split(':').map(Number);
+      const meal = state.settings.meals.find(x => x.id === id);
+      meal.startH = h; meal.startM = m;
+      // ensure end > start (default +2h)
+      const startTotal = h * 60 + m;
+      let endTotal = meal.endH * 60 + meal.endM;
+      if (endTotal <= startTotal) {
+        endTotal = Math.min(23 * 60 + 59, startTotal + 120);
+        meal.endH = Math.floor(endTotal / 60);
+        meal.endM = endTotal % 60;
+      }
+      save(); renderMeals();
+    };
+  });
+}
+
+function resetToday() {
+  if (!confirm("Clear today's water, meals, mood, sleep, and steps?")) return;
+  const k = todayKey();
+  delete state.days[k];
+  save();
+  renderAll();
+  showToast('<strong>Today reset</strong>Fresh slate.');
+}
+function eraseAll() {
+  if (!confirm("Erase ALL history? This cannot be undone.")) return;
+  state.days = {};
+  state.mealNotified = {};
+  save();
+  renderAll();
+  showToast('<strong>All cleared</strong>');
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `milo-export-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ================ NOTIFICATIONS ================ */
+
+let swReg = null;
+
+function updateNotifStatus() {
+  const dot = document.getElementById('notifDot');
+  const label = document.getElementById('notifLabel');
+  const btn = document.getElementById('enableBtn');
+  if (!('Notification' in window)) {
+    label.textContent = 'notifications not supported';
+    return;
+  }
+  const p = Notification.permission;
+  if (p === 'granted') {
+    dot.className = 'notif-dot granted';
+    label.textContent = 'notifications on';
+    btn.style.display = 'none';
+  } else if (p === 'denied') {
+    dot.className = 'notif-dot denied';
+    label.textContent = 'notifications blocked — enable in browser settings';
+    btn.style.display = 'none';
+  } else {
+    dot.className = 'notif-dot';
+    label.textContent = 'notifications off';
+    btn.style.display = 'inline-block';
+  }
+}
+function requestNotif() {
+  Notification.requestPermission().then(() => updateNotifStatus());
+}
+function sendNotification(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (swReg && swReg.active) {
+    swReg.active.postMessage({ type: 'SHOW_NOTIFICATION', title, body, tag: title });
+  } else {
+    try { new Notification(title, { body, icon: './icon.svg' }); } catch (e) {}
+  }
+}
+function testNotif() {
+  if (!('Notification' in window)) { showToast('Notifications not supported in this browser.'); return; }
+  if (Notification.permission !== 'granted') {
+    requestNotif();
+    return;
+  }
+  sendNotification('Milo test', 'Notifications are working.');
+  showToast('<strong>Sent</strong>Check your notification tray.');
+}
+
+/* ================ MEAL NOTIFICATIONS LOOP ================ */
+
+function checkMealNotifications() {
+  const now = new Date();
+  const todayStr = todayKey();
+  state.settings.meals.forEach(meal => {
+    if (now.getHours() === meal.startH && now.getMinutes() === meal.startM) {
+      if (state.mealNotified[meal.id] !== todayStr) {
+        state.mealNotified[meal.id] = todayStr;
+        save();
+        sendNotification(`${meal.name} time! 🍽`, `Eat before ${formatHM(meal.endH, meal.endM)}.`);
+        showToast(`<strong>${meal.name} time!</strong>Eat before ${formatHM(meal.endH, meal.endM)}.`);
+      }
+    }
+  });
+}
+
+/* ================ TOAST ================ */
+
+let toastTimer = null;
+function showToast(html) {
+  const t = document.getElementById('toast');
+  t.innerHTML = html;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ================ INSTALL PROMPT ================ */
+
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstall = e;
+  if (!state.settings.installDismissed) {
+    document.getElementById('installBanner').style.display = 'flex';
+  }
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const choice = await deferredInstall.userChoice;
+  deferredInstall = null;
+  document.getElementById('installBanner').style.display = 'none';
+  if (choice.outcome === 'accepted') showToast('<strong>Installed ✦</strong>Find Milo on your home screen.');
+});
+function dismissInstall() {
+  state.settings.installDismissed = true;
+  save();
+  document.getElementById('installBanner').style.display = 'none';
+}
+
+// iOS hint (no beforeinstallprompt on iOS Safari)
+function showIOSHintIfNeeded() {
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  const inStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isIOS && !inStandalone && !state.settings.installDismissed) {
+    document.getElementById('installBannerText').textContent = "Tap Share → Add to Home Screen.";
+    document.getElementById('installBtn').style.display = 'none';
+    document.getElementById('installBanner').style.display = 'flex';
+  }
+}
+
+/* ================ GREETING ================ */
+
+function setGreeting() {
+  const h = new Date().getHours();
+  let g = 'Hello';
+  if (h < 5)       g = 'Late night';
+  else if (h < 12) g = 'Good morning';
+  else if (h < 17) g = 'Good afternoon';
+  else if (h < 21) g = 'Good evening';
+  else             g = 'Good night';
+  document.getElementById('greeting').textContent = g + ' ✦';
+  const d = new Date();
+  document.getElementById('dateLine').textContent =
+    d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+}
+
+/* ================ BOOT ================ */
+
+function renderAll() {
+  renderMeals();
+  renderWater();
+  renderMood();
+  renderTip();
+  renderSleep();
+  renderSteps();
+  refreshStretch();
+  updateGreetingStats();
+  setGreeting();
+}
+
+function handleQuery() {
+  const q = new URLSearchParams(location.search);
+  const action = q.get('action');
+  const tab = q.get('tab');
+  if (action === 'water') { addWater(1); }
+  if (tab && ['home','track','wellness','stats','settings'].includes(tab)) setTab(tab);
+}
+
+/* register service worker */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(reg => { swReg = reg; }).catch(() => {});
+}
+
+ensureToday();
+applyTheme();
+renderAll();
+updateNotifStatus();
+waterCountdownSec = state.settings.waterIntervalMin * 60;
+handleQuery();
+if (state.settings.eyeAuto) startEye();
+
+/* main tick */
+setInterval(() => {
+  updateWaterCountdown();
+  checkMealNotifications();
+  // re-render meal badges every minute
+  if (new Date().getSeconds() === 0) {
+    renderMeals();
+    setGreeting();
+  }
+}, 1000);
+
+/* re-show notif status when permission changes */
+if ('permissions' in navigator) {
+  navigator.permissions.query({ name: 'notifications' }).then(p => {
+    p.onchange = updateNotifStatus;
+  }).catch(() => {});
+}
+
+showIOSHintIfNeeded();
+</script>
+</body>
+</html>
