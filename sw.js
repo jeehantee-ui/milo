@@ -1,4 +1,4 @@
-const CACHE = 'milo-v1';
+const CACHE = 'milo-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -35,8 +35,33 @@ self.addEventListener('fetch', (e) => {
   );
 });
 
+// Scheduled meal notification timers
+const mealTimers = {};
+
 self.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'SHOW_NOTIFICATION') {
+  if (!e.data) return;
+
+  if (e.data.type === 'SCHEDULE_MEAL_REMINDERS') {
+    // Clear existing timers then set new ones
+    Object.keys(mealTimers).forEach(k => { clearTimeout(mealTimers[k]); delete mealTimers[k]; });
+    (e.data.reminders || []).forEach(({ title, body, tag, atMs }) => {
+      const delay = atMs - Date.now();
+      if (delay <= 0 || delay > 24 * 60 * 60 * 1000) return;
+      mealTimers[tag] = setTimeout(() => {
+        self.registration.showNotification(title, {
+          body, tag,
+          icon: './icon.svg',
+          badge: './icon.svg',
+          vibrate: [120, 60, 120],
+          renotify: true
+        });
+        delete mealTimers[tag];
+      }, delay);
+    });
+    return;
+  }
+
+  if (e.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, tag } = e.data;
     self.registration.showNotification(title, {
       body,
