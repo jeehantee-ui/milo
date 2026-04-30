@@ -821,7 +821,7 @@ footer a { color: var(--muted); }
     </div>
   </div>
 
-  <footer style="margin-top:2rem">Milo · v2 · stored locally on your device</footer>
+  <footer style="margin-top:2rem">Milo · v3 · stored locally on your device</footer>
 </section>
 
 <!-- TAB NAV -->
@@ -1016,6 +1016,7 @@ function toggleMeal(id) {
   save();
   renderMeals();
   updateGreetingStats();
+  scheduleMealRemindersInSW();
   if (day.meals[id]) showToast(`<strong>Logged!</strong>${state.settings.meals.find(m=>m.id===id).name} marked as eaten.`);
 }
 
@@ -1373,7 +1374,7 @@ function renderSettings() {
   const mealBox = document.getElementById('mealSettings');
   mealBox.innerHTML = state.settings.meals.map(m => `
     <div class="setting-row">
-      <div class="l">${m.name}<small>start time fires the reminder</small></div>
+      <div class="l">${m.name}<small>reminder fires at this time</small></div>
       <input type="time" data-meal="${m.id}" value="${pad(m.startH)}:${pad(m.startM)}">
     </div>
   `).join('');
@@ -1409,7 +1410,11 @@ function renderSettings() {
         meal.endH = Math.floor(endTotal / 60);
         meal.endM = endTotal % 60;
       }
-      save(); renderMeals();
+      // clear today's "already notified" flag so new time is respected
+      delete state.mealNotified[id];
+      save();
+      renderMeals();
+      scheduleMealRemindersInSW();
     };
   });
 }
@@ -1505,6 +1510,38 @@ function checkMealNotifications() {
   });
 }
 
+/* ================ SCHEDULE MEAL REMINDERS IN SW ================ */
+
+function scheduleMealRemindersInSW() {
+  if (!swReg || !swReg.active) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const now = new Date();
+  const todayStr = todayKey();
+  const day = ensureToday();
+  const reminders = [];
+
+  state.settings.meals.forEach(meal => {
+    // Skip if already eaten or already notified today
+    if (day.meals[meal.id]) return;
+    if (state.mealNotified[meal.id] === todayStr) return;
+
+    const at = new Date();
+    at.setHours(meal.startH, meal.startM, 0, 0);
+
+    if (at > now) {
+      reminders.push({
+        title: `${meal.name} time! 🍽`,
+        body: `Don't forget to eat before ${formatHM(meal.endH, meal.endM)}.`,
+        tag: `meal-remind-${meal.id}`,
+        atMs: at.getTime()
+      });
+    }
+  });
+
+  swReg.active.postMessage({ type: 'SCHEDULE_MEAL_REMINDERS', reminders });
+}
+
 /* ================ TOAST ================ */
 
 let toastTimer = null;
@@ -1592,7 +1629,18 @@ function handleQuery() {
 
 /* register service worker */
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').then(reg => { swReg = reg; }).catch(() => {});
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    swReg = reg;
+    // Wait for the SW to be active then schedule meal reminders
+    const activate = reg.active || reg.installing || reg.waiting;
+    if (reg.active) {
+      scheduleMealRemindersInSW();
+    } else {
+      (reg.installing || reg.waiting).addEventListener('statechange', function() {
+        if (this.state === 'activated') scheduleMealRemindersInSW();
+      });
+    }
+  }).catch(() => {});
 }
 
 ensureToday();
@@ -1604,6 +1652,7 @@ handleQuery();
 if (state.settings.eyeAuto) startEye();
 
 /* main tick */
+let lastTickDate = todayKey();
 setInterval(() => {
   updateWaterCountdown();
   checkMealNotifications();
@@ -1611,6 +1660,13 @@ setInterval(() => {
   if (new Date().getSeconds() === 0) {
     renderMeals();
     setGreeting();
+    // reschedule reminders at day rollover
+    const nowKey = todayKey();
+    if (nowKey !== lastTickDate) {
+      lastTickDate = nowKey;
+      ensureToday();
+      scheduleMealRemindersInSW();
+    }
   }
 }, 1000);
 
